@@ -13,6 +13,8 @@ _Reconcile the Open set every session. Never edit the Log._
 
 ## Log   (append-only — newest first)
 
+- 2026-12-14 — added a "Go to page" box above the PDF viewer (same jump path as citations) so page jumps can be tested without chat. Not yet confirmed in a browser.
+
 - 2026-12-14 — API-tested vehicle form + URL import: fixed model list including look-alike makes (NHTSA substring match, now filtered to exact make) and a 300-without-Location response looping as "too many redirects". Owner confirmed both work in the page. Real PDFs imported by URL OK.
 
 - 2026-12-14 — owner confirmed the PDF viewer shows an uploaded manual in the page. Citation page-jump (#page=N) not yet exercised.

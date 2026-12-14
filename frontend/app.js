@@ -127,9 +127,25 @@ function Manuals({ vehicle, manuals, activeId, onSelect, onChanged }) {
   </div>`;
 }
 
-function Viewer({ manual, page, nonce }) {
+function Viewer({ manual, page, nonce, onJump }) {
+  const [value, setValue] = useState("");
+  useEffect(() => { setValue(String(page)); }, [page, manual?.id]);
   if (!manual) return html`<div className="empty">Add or select a manual to read it here.<br />Answers in the chat link to the exact page.</div>`;
-  return html`<iframe key=${manual.id + ":" + page + ":" + nonce} title=${manual.title} src=${`/api/manuals/${manual.id}/pdf#page=${page}`} />`;
+  const go = () => {
+    const n = Math.round(Number(value));
+    if (Number.isFinite(n) && n >= 1 && n <= manual.page_count) onJump(manual.id, n);
+    else setValue(String(page));
+  };
+  return html`<${React.Fragment}>
+    <div className="viewbar">
+      <label htmlFor="gopage">Go to page</label>
+      <input id="gopage" type="number" min="1" max=${manual.page_count} value=${value}
+        onInput=${(e) => setValue(e.target.value)} onKeyDown=${(e) => { if (e.key === "Enter") go(); }} />
+      <span>of ${manual.page_count}</span>
+      <button onClick=${go}>Go</button>
+    </div>
+    <iframe key=${manual.id + ":" + page + ":" + nonce} title=${manual.title} src=${`/api/manuals/${manual.id}/pdf#page=${page}`} />
+  <//>`;
 }
 
 const CITE = /\[M(\d+)\s*p\.?\s*(\d+)\]/g;
@@ -227,7 +243,7 @@ function App() {
           ? html`<${Manuals} vehicle=${vehicle} manuals=${manuals} activeId=${activeId} onSelect=${(id) => cite(id, 1)} onChanged=${(id) => refresh(vehicle, id)} />`
           : html`<${VehicleForm} onVehicle=${pick} />`}
       </div>
-      <div className="panel viewer"><${Viewer} manual=${active} page=${page} nonce=${nonce} /></div>
+      <div className="panel viewer"><${Viewer} manual=${active} page=${page} nonce=${nonce} onJump=${cite} /></div>
       ${vehicle ? html`<${Chat} vehicle=${vehicle} manuals=${manuals} onCite=${cite} />`
         : html`<div className="panel"><div className="hint">Enter your vehicle (or VIN) to load its owner's manual, then ask questions about it.</div></div>`}
     </div>
