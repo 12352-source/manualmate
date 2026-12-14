@@ -10,9 +10,10 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] Frontend has no lint/type gate (no Node); decide whether to add one
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
 - [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
-- [ ] Publish repo to NDS-Central + grant team `maintain` (Step 7 of bootstrap; awaiting go-ahead)
 
 ## Log   (append-only — newest first)
+
+- 2026-12-14 — published private repo to 12352-source/manualmate (also an unintended copy at NDS-Central/manualmate, remote `org-nds`, to be deleted by owner). Chat panel layout fix (grid rows constrained, input pinned); unverified in a browser.
 
 - 2026-12-14 — added .gitattributes pinning hooks, *.sh and justfile to LF (CRLF would break bash hooks on Windows).
 

@@ -57,7 +57,7 @@ function VehicleForm({ onVehicle }) {
       <label>17-character VIN</label>
       <input value=${vin} maxLength=${17} placeholder="1HGCM82633A004352" onInput=${(e) => setVin(e.target.value.toUpperCase())} />
     ` : html`
-      <div class="row">
+      <div className="row">
         <div><label>Year</label>
           <select value=${year} onChange=${(e) => setYear(e.target.value)}>
             <option value="">Select</option>${years.map((y) => html`<option key=${y} value=${y}>${y}</option>`)}
