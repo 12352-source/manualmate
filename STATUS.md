@@ -13,6 +13,8 @@ _Reconcile the Open set every session. Never edit the Log._
 
 ## Log   (append-only — newest first)
 
+- 2026-12-14 — NDS-Central/manualmate (unintended copy) confirmed gone (404, not in org listing); `org-nds` remote removed locally. PROTOTYPE.md exposure note updated.
+
 - 2026-12-14 — revised PROTOTYPE.md to match built state: verified items marked, API-key blocker and hosting noted, no-Node frontend gap recorded.
 
 - 2026-12-14 — published private repo to 12352-source/manualmate (also an unintended copy at NDS-Central/manualmate, remote `org-nds`, to be deleted by owner). Chat panel layout fix (grid rows constrained, input pinned); unverified in a browser.

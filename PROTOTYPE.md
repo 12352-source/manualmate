@@ -47,7 +47,7 @@ Python (FastAPI, pypdf, anthropic SDK, pip venv) + React (no-build, vendored) â€
 - Run `market-research` and `product-icp` before investing past the weekend if there is any revenue thesis.
 
 ## Exposure tripwire
-Private repo only, hosted under the owner's personal GitHub account (12352-source/manualmate) by their direction. A stray copy also exists at NDS-Central/manualmate (to be deleted by the owner). Runs locally; manual text excerpts are sent to the Anthropic API to answer questions (note for data policy). The tripwire fires the moment anyone outside the team uses it, a URL is deployed, or manuals are shared. Then CI green, a committed baseline, and a gating `verify` become mandatory, and manual redistribution rights must be settled first.
+Private repo only, hosted under the owner's personal GitHub account (12352-source/manualmate) by their direction. An earlier unintended copy at NDS-Central/manualmate no longer exists (confirmed 404 on 2026-12-14). Runs locally; manual text excerpts are sent to the Anthropic API to answer questions (note for data policy). The tripwire fires the moment anyone outside the team uses it, a URL is deployed, or manuals are shared. Then CI green, a committed baseline, and a gating `verify` become mandatory, and manual redistribution rights must be settled first.
 
 ## Deferred / out of scope
 - **Licensed manual feed / auto-fetch of PDFs for every vehicle** â€” no free source; provider interface exists for later.
