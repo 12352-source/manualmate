@@ -14,4 +14,6 @@ _Reconcile the Open set every session. Never edit the Log._
 
 ## Log   (append-only — newest first)
 
+- 2026-12-14 — added .gitattributes pinning hooks, *.sh and justfile to LF (CRLF would break bash hooks on Windows).
+
 - 2026-12-14 — bootstrapped: gate green on scaffold. Stack: Python (FastAPI backend; already the chosen stack and PDF tooling is simplest there). Deviations: venv + pip instead of uv (no uv; Threatlocker note); `truststore` for corporate TLS; frontend is no-build React with vendored libs because Node could not be installed.
