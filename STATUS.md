@@ -13,6 +13,8 @@ _Reconcile the Open set every session. Never edit the Log._
 
 ## Log   (append-only — newest first)
 
+- 2026-12-14 — chat input was cut off: layout assumed a 44px header; now flex column sized to the viewport. Unconfirmed in a browser until the owner checks.
+
 - 2026-12-14 — NDS-Central/manualmate (unintended copy) confirmed gone (404, not in org listing); `org-nds` remote removed locally. PROTOTYPE.md exposure note updated.
 
 - 2026-12-14 — revised PROTOTYPE.md to match built state: verified items marked, API-key blocker and hosting noted, no-Node frontend gap recorded.
