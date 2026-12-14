@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Machine enforcement: no commit lands with a red gate. Bypassing with --no-verify
+# is possible — and visible, which is the point.
+#
+# `status` checks freshness against HEAD, so it can't pass for the very commit that
+# updates STATUS.md. When STATUS.md is staged, this commit IS the freshness update,
+# so run every other gate recipe and skip that one. The list is read from the gate line.
+set -euo pipefail
+if git diff --cached --name-only | grep -qx 'STATUS.md'; then
+  # shellcheck disable=SC2046  # word-splitting the recipe list is intended
+  just $(just --show gate | head -1 | sed 's/^gate:[[:space:]]*//' | tr -s ' ' '\n' | grep -vx status)
+  echo "pre-commit: STATUS.md staged — freshness is this commit"
+else
+  just gate
+fi

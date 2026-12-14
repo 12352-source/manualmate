@@ -1,0 +1,17 @@
+# STATUS
+
+_Reconcile the Open set every session. Never edit the Log._
+
+## Open   (≤ ~7 live threads)
+
+- [ ] Pick the fixture owner's manual; write `baseline/qa.json` (10 positive + 5 negative Qs with expected pages; PDF hash, not the PDF)
+- [ ] Get `ANTHROPIC_API_KEY` set and run the agent for real; `just verify` is red until qa.json + key exist
+- [ ] Render the React UI in a browser and fix whatever breaks (never viewed; no Node or browser preview here)
+- [ ] Frontend has no lint/type gate (no Node); decide whether to add one
+- [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
+- [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
+- [ ] Publish repo to NDS-Central + grant team `maintain` (Step 7 of bootstrap; awaiting go-ahead)
+
+## Log   (append-only — newest first)
+
+- 2026-12-14 — bootstrapped: gate green on scaffold. Stack: Python (FastAPI backend; already the chosen stack and PDF tooling is simplest there). Deviations: venv + pip instead of uv (no uv; Threatlocker note); `truststore` for corporate TLS; frontend is no-build React with vendored libs because Node could not be installed.

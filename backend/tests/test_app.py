@@ -1,0 +1,127 @@
+import importlib
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def make_pdf(pages: list[str]) -> bytes:
+    """Hand-build a minimal multi-page text PDF."""
+    objs = {1: b"<< /Type /Catalog /Pages 2 0 R >>"}
+    kids = " ".join(f"{3 + 2 * i} 0 R" for i in range(len(pages)))
+    objs[2] = f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode()
+    font = 3 + 2 * len(pages)
+    for i, text in enumerate(pages):
+        p, c = 3 + 2 * i, 4 + 2 * i
+        stream = f"BT /F1 12 Tf 72 700 Td ({text}) Tj ET".encode()
+        objs[p] = (
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {c} 0 R "
+            f"/Resources << /Font << /F1 {font} 0 R >> >> >>"
+        ).encode()
+        objs[c] = b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream"
+    objs[font] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    out, offs = b"%PDF-1.4\n", {}
+    for n in sorted(objs):
+        offs[n] = len(out)
+        out += b"%d 0 obj\n" % n + objs[n] + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    for n in sorted(objs):
+        out += b"%010d 00000 n \n" % offs[n]
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (len(objs) + 1, xref)
+    return out
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("MANUALMATE_DATA", str(tmp_path))
+    import app.agent
+    import app.config
+    import app.indexer
+    import app.main
+    import app.store
+
+    for m in (app.config, app.store, app.indexer, app.agent, app.main):
+        importlib.reload(m)
+    return TestClient(app.main.app)
+
+
+PAGES = [
+    "Tire pressure monitor reset: hold the SET button for three seconds.",
+    "Trouble code P0301 means cylinder 1 misfire detected. Have the engine checked.",
+    "Jump starting: connect red clamp to the positive terminal first.",
+]
+
+
+def setup_vehicle(client):
+    v = client.post(
+        "/api/vehicles", json={"year": 2020, "make": "Toyota", "model": "Camry", "trim": "LE"}
+    ).json()
+    r = client.post(
+        f"/api/vehicles/{v['id']}/manuals/upload",
+        files={"file": ("m.pdf", make_pdf(PAGES), "application/pdf")},
+        data={"title": "Camry OM"},
+    )
+    assert r.status_code == 200, r.text
+    return v, r.json()
+
+
+def test_upload_extracts_pages(client):
+    _, m = setup_vehicle(client)
+    assert m["page_count"] == 3 and m["text_pages"] == 3
+
+
+def test_vehicle_is_deduplicated(client):
+    a = client.post("/api/vehicles", json={"year": 2020, "make": "Toyota", "model": "Camry"}).json()
+    b = client.post("/api/vehicles", json={"year": 2020, "make": "toyota", "model": "camry"}).json()
+    assert a["id"] == b["id"]
+
+
+def test_search_finds_exact_code_page(client):
+    from app import indexer
+
+    v, _ = setup_vehicle(client)
+    hits = indexer.get_index(v["id"]).search("P0301 error code")
+    assert hits[0]["page"] == 2 and hits[0]["ref"] == 1
+
+
+def test_search_no_match_returns_empty(client):
+    from app import indexer
+
+    v, _ = setup_vehicle(client)
+    assert indexer.get_index(v["id"]).search("zzzqqq") == []
+
+
+def test_rejects_non_pdf_and_private_url(client):
+    v, _ = setup_vehicle(client)
+    r = client.post(
+        f"/api/vehicles/{v['id']}/manuals/upload", files={"file": ("x.pdf", b"nope", "application/pdf")}
+    )
+    assert r.status_code == 400
+    r = client.post(f"/api/vehicles/{v['id']}/manuals/from-url", json={"url": "http://127.0.0.1:8000/x.pdf"})
+    assert r.status_code == 400
+
+
+def test_pdf_served_and_delete(client):
+    _, m = setup_vehicle(client)
+    assert client.get(f"/api/manuals/{m['id']}/pdf").content.startswith(b"%PDF")
+    client.delete(f"/api/manuals/{m['id']}")
+    assert client.get(f"/api/manuals/{m['id']}/pdf").status_code == 404
+
+
+def test_citation_extraction():
+    from app.agent import extract_sources
+
+    manuals = [{"id": "a", "title": "A"}, {"id": "b", "title": "B"}]
+    s = extract_sources("See [M2 p.14] and [M1 p.3], again [M2 p.14], bogus [M9 p.1].", manuals)
+    assert [(x["manual_id"], x["page"]) for x in s] == [("b", 14), ("a", 3)]
+
+
+def test_chat_without_api_key_is_503(client, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    v, _ = setup_vehicle(client)
+    r = client.post(f"/api/vehicles/{v['id']}/chat", json={"messages": [{"role": "user", "content": "hi"}]})
+    assert r.status_code == 503
+
+
+def test_vin_validation(client):
+    assert client.post("/api/vehicles/decode-vin", json={"vin": "BAD"}).status_code == 400

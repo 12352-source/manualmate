@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Republish the Rip n Ship hub's Confluence pages whenever a commit touches
+# STATUS.md or HANDOFF.md. Non-blocking and best-effort: exits clean if the hub
+# or Confluence is unreachable.
+set -uo pipefail
+
+repo="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$repo" || exit 0
+
+changed="$(git diff-tree --no-commit-id --name-only -r HEAD 2>/dev/null)"
+if ! grep -qE '^(STATUS|HANDOFF)\.md$' <<<"$changed"; then
+  exit 0
+fi
+
+hub="${RIP_N_SHIP_HUB:-$repo/../rip-n-ship-hub}"
+if [ ! -f "$hub/hub/confluence_publish.py" ]; then
+  echo "[hub-sync] rip-n-ship-hub not found at $hub — set RIP_N_SHIP_HUB or clone it as a sibling repo to publish this change"
+  exit 0
+fi
+
+if [ -z "${CONFLUENCE_PERSONAL_TOKEN:-}" ] && [ -f "$HOME/.zshrc" ]; then
+  eval "$(grep -E '^export (CONFLUENCE_URL|CONFLUENCE_PERSONAL_TOKEN)=' "$HOME/.zshrc" 2>/dev/null)" || true
+fi
+
+if [ -z "${CONFLUENCE_PERSONAL_TOKEN:-}" ] || [ -z "${CONFLUENCE_URL:-}" ]; then
+  echo "[hub-sync] STATUS.md/HANDOFF.md changed but Confluence env not set — publish later: (cd $hub && python3 -m hub.confluence_publish --publish)"
+  exit 0
+fi
+
+if out="$(cd "$hub" && python3 -m hub.confluence_publish --publish 2>/dev/null | grep '^published:')" && [ -n "$out" ]; then
+  while IFS= read -r line; do echo "[hub-sync] $line"; done <<<"$out"
+else
+  echo "[hub-sync] STATUS.md/HANDOFF.md changed but Confluence not reachable (VPN?) — publish later: (cd $hub && python3 -m hub.confluence_publish --publish)"
+fi
+exit 0
