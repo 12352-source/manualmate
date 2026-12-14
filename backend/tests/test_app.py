@@ -125,3 +125,22 @@ def test_chat_without_api_key_is_503(client, monkeypatch):
 
 def test_vin_validation(client):
     assert client.post("/api/vehicles/decode-vin", json={"vin": "BAD"}).status_code == 400
+
+
+def test_models_are_filtered_to_the_exact_make(client, monkeypatch):
+    import asyncio
+
+    from app import vehicles
+
+    rows = [
+        {"Make_Name": "FORD", "Model_Name": "F-150"},
+        {"Make_Name": "BRADFORD BUILT", "Model_Name": "Bradford Built"},
+        {"Make_Name": "Ford", "Model_Name": "Focus"},
+    ]
+
+    async def fake_get(client, path):
+        return rows
+
+    monkeypatch.setattr(vehicles, "_get", fake_get)
+    vehicles._cache.clear()
+    assert asyncio.run(vehicles.list_models("Ford", 2019)) == ["F-150", "Focus"]

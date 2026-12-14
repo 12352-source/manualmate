@@ -135,7 +135,13 @@ def import_manual(vid: str, body: UrlIn) -> dict[str, Any]:
             try:
                 with c.stream("GET", url) as r:
                     if r.is_redirect:
-                        url = urljoin(url, r.headers.get("location", ""))
+                        location = r.headers.get("location")
+                        if not location:
+                            raise HTTPException(
+                                502,
+                                f"Server answered {r.status_code} without a redirect target; try a direct PDF link",
+                            )
+                        url = urljoin(url, location)
                         continue
                     r.raise_for_status()
                     for chunk in r.iter_bytes():

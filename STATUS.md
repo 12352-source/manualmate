@@ -6,12 +6,14 @@ _Reconcile the Open set every session. Never edit the Log._
 
 - [ ] Pick the fixture owner's manual; write `baseline/qa.json` (10 positive + 5 negative Qs with expected pages; PDF hash, not the PDF)
 - [ ] Get `ANTHROPIC_API_KEY` set and run the agent for real; `just verify` is red until qa.json + key exist
-- [ ] Finish browser-checking the UI: chat layout, manual upload and PDF viewer confirmed by owner; vehicle form, URL import and citation page-jumps still unchecked (jumps need chat, so an API key)
+- [ ] Finish browser-checking the UI: chat layout, upload, PDF viewer, vehicle form and URL import confirmed by owner; only citation page-jumps unchecked (need chat, so an API key)
 - [ ] Frontend has no lint/type gate (no Node); decide whether to add one
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
 - [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
 
 ## Log   (append-only — newest first)
+
+- 2026-12-14 — API-tested vehicle form + URL import: fixed model list including look-alike makes (NHTSA substring match, now filtered to exact make) and a 300-without-Location response looping as "too many redirects". Owner confirmed both work in the page. Real PDFs imported by URL OK.
 
 - 2026-12-14 — owner confirmed the PDF viewer shows an uploaded manual in the page. Citation page-jump (#page=N) not yet exercised.
 

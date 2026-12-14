@@ -74,5 +74,7 @@ async def list_models(make: str, year: int) -> list[str]:
     if key not in _cache:
         async with httpx.AsyncClient() as c:
             rows = await _get(c, f"GetModelsForMakeYear/make/{make}/modelyear/{year}")
-        _cache[key] = sorted({r["Model_Name"] for r in rows if r.get("Model_Name")})
+        # NHTSA matches the make as a substring (Ford also returns Bradford, Ashford...), so keep exact makes.
+        exact = [r for r in rows if str(r.get("Make_Name", "")).strip().lower() == make.strip().lower()]
+        _cache[key] = sorted({r["Model_Name"] for r in exact if r.get("Model_Name")})
     return _cache[key]
