@@ -17,9 +17,12 @@ _Reconcile the Open set every session. Never edit the Log._
 - [x] Chat input cut off at the bottom — source: owner · reproduced-as: not reproducible in a test (frontend has no test harness; no Node) · swept: no other hard-coded viewport heights remain in styles.css; panels now sized by flex from the viewport
 - [x] Ford model list included Bradford/Ashford/trailer makers — source: self-test (API) · reproduced-as: `test_models_are_filtered_to_the_exact_make` · swept: other vPIC calls (DecodeVinValues, GetMakesForVehicleType) return exact records, no substring matching
 - [x] URL import looped "too many redirects" on a 300 with no Location — source: self-test · reproduced-as: `test_import_300_without_location_is_a_clear_error` (fails on pre-fix code, passes now) · swept: redirect handling now covered both ways (private-address hop blocked, public redirect followed, redirect loop capped)
+- [x] Brake-warning-light question missed in retrieval (filler words outranked the topic) — source: key-free retrieval check on the real Bolt manual · reproduced-as: `test_filler_words_do_not_outrank_the_topic` + `test_tokenizer_keeps_codes_and_drops_filler` (both failed before the fix) · swept: stopword filtering applies to every query and every page through one `tokenize`, so all topics get it; rechecked all 10 positives on the real manual (no regressions in recall)
 - [ ] "Go to page" box and citation jumps — source: owner request · reproduced-as: not yet (needs the owner to try page 7 on "Page jump test") · swept: not yet
 
 ## Log   (append-only — newest first)
+
+- 2026-12-15 — retrieval: added stopword filtering to the BM25 tokenizer. Measured by BM25 top-6 on the real Bolt manual vs baseline/qa.json: positives 9/10 -> 10/10 (brake warning light now rank 4; jump-start 2 -> 1; one-pedal 4 -> 3; but trailer-towing 1 -> 3, still hit). Cannot see the agent's answers/citations (no API key yet), and top-6 recall is not the card's citation metric.
 
 - 2026-12-15 — wrote baseline/qa.json for the 2027 Chevrolet Bolt manual (332 pages, all with text). Key-free retrieval check, measured by BM25 top-6 against the expected pages on the real manual: 9/10 positives hit, brake-warning-light question missed; all 5 negatives still return high-scoring chunks (scores 9-17), so a score threshold cannot reject them. This cannot see the agent's answers or citations (no API key yet).
 

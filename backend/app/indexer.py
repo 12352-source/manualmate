@@ -11,8 +11,19 @@ _TOKEN = re.compile(r"[a-z0-9]+")
 CHUNK, OVERLAP = 1500, 200
 
 
+# Filler words that carry no topic. Left in, they let a page full of "what should you do if the..." outrank
+# the page that actually covers the brake warning light. Codes and part names (p0301, brake) are never filler.
+STOPWORDS = frozenset(
+    "a an and are as at be been by can could did do does for from had has have how i if in into is it its "
+    "me my of on or our should so than that the their them then there these they this to was we were what "
+    "when where which who why will with would you your".split()
+)
+
+
 def tokenize(text: str) -> list[str]:
-    return _TOKEN.findall(text.lower())
+    tokens = _TOKEN.findall(text.lower())
+    kept = [t for t in tokens if t not in STOPWORDS]
+    return kept or tokens  # all-filler text falls back to the raw tokens so it still matches something
 
 
 def make_chunks(pages: list[str]) -> list[tuple[int, str]]:

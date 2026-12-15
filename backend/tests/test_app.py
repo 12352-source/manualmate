@@ -246,3 +246,27 @@ def test_cloudbuild_keeps_the_platform_invariants():
     for doc in ("README.md", "PROTOTYPE.md", "STATUS.md"):
         assert doc in docker
     assert "${PORT:-8080}" in docker
+
+
+def test_filler_words_do_not_outrank_the_topic(client):
+    """Regression: 'what should I do if the brake warning light comes on' ranked a page full of
+    filler words above the page that actually covers the brake warning light (real Bolt manual)."""
+    from app import indexer
+
+    filler = "What should you do if the light comes on? You should check what the guide says. " * 12
+    topic = "Brake system warning light. Stop the vehicle safely and call for service."
+    v = client.post("/api/vehicles", json={"year": 2027, "make": "Chevrolet", "model": "Bolt"}).json()
+    pdf = make_pdf([filler.replace("(", "").replace(")", ""), "Unrelated page about wiper blades.", topic])
+    r = client.post(
+        f"/api/vehicles/{v['id']}/manuals/upload", files={"file": ("m.pdf", pdf, "application/pdf")}
+    )
+    assert r.status_code == 200
+    hits = indexer.get_index(v["id"]).search("What should I do if the brake warning light comes on?", k=3)
+    assert hits[0]["page"] == 3, [(h["page"], h["score"]) for h in hits]
+
+
+def test_tokenizer_keeps_codes_and_drops_filler():
+    from app.indexer import tokenize
+
+    assert tokenize("What does code P0301 mean?") == ["code", "p0301", "mean"]
+    assert tokenize("the of a") == ["the", "of", "a"]  # all-filler text falls back to raw tokens
