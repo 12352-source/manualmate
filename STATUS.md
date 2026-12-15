@@ -11,7 +11,16 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
 - [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
 
+## Feedback ledger   (iterate; one line per item)
+
+- [x] Chat input cut off at the bottom — source: owner · reproduced-as: not reproducible in a test (frontend has no test harness; no Node) · swept: no other hard-coded viewport heights remain in styles.css; panels now sized by flex from the viewport
+- [x] Ford model list included Bradford/Ashford/trailer makers — source: self-test (API) · reproduced-as: `test_models_are_filtered_to_the_exact_make` · swept: other vPIC calls (DecodeVinValues, GetMakesForVehicleType) return exact records, no substring matching
+- [x] URL import looped "too many redirects" on a 300 with no Location — source: self-test · reproduced-as: `test_import_300_without_location_is_a_clear_error` (fails on pre-fix code, passes now) · swept: redirect handling now covered both ways (private-address hop blocked, public redirect followed, redirect loop capped)
+- [ ] "Go to page" box and citation jumps — source: owner request · reproduced-as: not yet (needs the owner to try page 7 on "Page jump test") · swept: not yet
+
 ## Log   (append-only — newest first)
+
+- 2026-12-15 — iterate pass: ledgered this session's feedback; added 4 import regression tests (300 without Location, redirect to private address blocked, public redirect followed, redirect loop capped). Measured by running the new tests against pre-fix `main.py` (red) and current (green); this cannot see frontend/layout regressions (no frontend test harness).
 
 - 2026-12-14 — added a "Go to page" box above the PDF viewer (same jump path as citations) so page jumps can be tested without chat. Not yet confirmed in a browser.
 

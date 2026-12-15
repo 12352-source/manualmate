@@ -144,3 +144,61 @@ def test_models_are_filtered_to_the_exact_make(client, monkeypatch):
     monkeypatch.setattr(vehicles, "_get", fake_get)
     vehicles._cache.clear()
     assert asyncio.run(vehicles.list_models("Ford", 2019)) == ["F-150", "Focus"]
+
+
+def _mock_downloads(monkeypatch, handler):
+    """Route the import endpoint's httpx.Client through a mock transport (no network, no DNS)."""
+    import httpx
+
+    from app import main
+
+    real = httpx.Client
+    monkeypatch.setattr(
+        main.httpx, "Client", lambda *a, **k: real(transport=httpx.MockTransport(handler), **k)
+    )
+
+
+def _import(client, url):
+    v, _ = setup_vehicle(client)
+    return client.post(f"/api/vehicles/{v['id']}/manuals/from-url", json={"url": url, "title": "t"})
+
+
+def test_import_300_without_location_is_a_clear_error(client, monkeypatch):
+    import httpx
+
+    _mock_downloads(monkeypatch, lambda req: httpx.Response(300))
+    r = _import(client, "http://8.8.8.8/m.pdf")
+    assert r.status_code == 502 and "redirect target" in r.json()["detail"]
+
+
+def test_import_blocks_redirect_to_private_address(client, monkeypatch):
+    import httpx
+
+    _mock_downloads(
+        monkeypatch, lambda req: httpx.Response(302, headers={"location": "http://127.0.0.1:8000/api/makes"})
+    )
+    r = _import(client, "http://8.8.8.8/m.pdf")
+    assert r.status_code == 400 and "non-public" in r.json()["detail"]
+
+
+def test_import_follows_a_public_redirect_to_a_pdf(client, monkeypatch):
+    import httpx
+
+    def handler(req):
+        if req.url.host == "8.8.8.8":
+            return httpx.Response(302, headers={"location": "http://8.8.4.4/real.pdf"})
+        return httpx.Response(200, content=make_pdf(PAGES), headers={"content-type": "application/pdf"})
+
+    _mock_downloads(monkeypatch, handler)
+    r = _import(client, "http://8.8.8.8/m.pdf")
+    assert r.status_code == 200 and r.json()["page_count"] == 3
+
+
+def test_import_gives_up_on_a_redirect_loop(client, monkeypatch):
+    import httpx
+
+    _mock_downloads(
+        monkeypatch, lambda req: httpx.Response(302, headers={"location": "http://8.8.8.8/again"})
+    )
+    r = _import(client, "http://8.8.8.8/m.pdf")
+    assert r.status_code == 400 and "redirects" in r.json()["detail"]
