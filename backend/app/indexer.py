@@ -97,3 +97,7 @@ def get_index(vehicle_id: str) -> VehicleIndex:
     idx = VehicleIndex(manuals)
     _cache[vehicle_id] = (sig, idx)
     return idx
+
+
+def forget(vehicle_id: str) -> None:
+    _cache.pop(vehicle_id, None)

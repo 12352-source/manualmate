@@ -6,7 +6,7 @@ _Reconcile the Open set every session. Never edit the Log._
 
 - [x] Fixture written: baseline/qa.json (2027 Chevrolet Bolt owner's manual, 10 positive + 5 negative questions, PDF hash recorded). Owner supplies the PDF via MANUAL_PDF
 - [ ] Get `ANTHROPIC_API_KEY` set and run `just verify` for real (now only blocked on the key and MANUAL_PDF); run it more than once, model output varies
-- [ ] Finish browser-checking the UI: chat layout, upload, PDF viewer, vehicle form and URL import confirmed by owner; only citation page-jumps unchecked (need chat, so an API key)
+- [ ] Finish browser-checking the UI: chat layout, upload, PDF viewer, vehicle form and URL import confirmed by owner; only citation page-jumps and the new My cars list unchecked (need chat, so an API key)
 - [ ] Frontend has no lint/type gate (no Node); decide whether to add one
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
 - [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
@@ -21,6 +21,8 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] "Go to page" box and citation jumps — source: owner request · reproduced-as: not yet (needs the owner to try page 7 on "Page jump test") · swept: not yet
 
 ## Log   (append-only — newest first)
+
+- 2026-12-15 — saved cars: GET /api/vehicles (with manual counts) and DELETE /api/vehicles/{id} (removes its manuals too), plus a "My cars" list on the opening screen. 4 backend tests; the page code is not covered by any test and not yet seen in a browser. Chat history is still not saved. Server data is one shared list (no per-user accounts) — must be addressed before any shared deployment.
 
 - 2026-12-15 — retrieval: added stopword filtering to the BM25 tokenizer. Measured by BM25 top-6 on the real Bolt manual vs baseline/qa.json: positives 9/10 -> 10/10 (brake warning light now rank 4; jump-start 2 -> 1; one-pedal 4 -> 3; but trailer-towing 1 -> 3, still hit). Cannot see the agent's answers/citations (no API key yet), and top-6 recall is not the card's citation metric.
 

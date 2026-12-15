@@ -208,6 +208,28 @@ function Chat({ vehicle, manuals, onCite }) {
   </div>`;
 }
 
+function SavedCars({ onPick }) {
+  const [cars, setCars] = useState(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(() => api("/vehicles").then(setCars).catch((e) => { setErr(e.message); setCars([]); }), []);
+  useEffect(() => { load(); }, [load]);
+  const remove = async (c) => {
+    const n = c.manual_count;
+    if (!window.confirm(`Delete ${label(c)}${n ? ` and its ${n} manual${n === 1 ? "" : "s"}` : ""}? This cannot be undone.`)) return;
+    try { await api(`/vehicles/${c.id}`, { method: "DELETE" }); await load(); } catch (e) { setErr(e.message); }
+  };
+  if (!cars || cars.length === 0) return err ? html`<div className="err">${err}</div>` : null;
+  return html`<div>
+    <h2>My cars</h2>
+    ${cars.map((c) => html`<div key=${c.id} className="item">
+      <div className="t" onClick=${() => onPick(c)}>${label(c)}<small>${c.vin ? c.vin + " · " : ""}${c.manual_count} manual${c.manual_count === 1 ? "" : "s"}</small></div>
+      <button className="danger" title="Delete this car and its manuals" onClick=${() => remove(c)}>✕</button>
+    </div>`)}
+    ${err && html`<div className="err">${err}</div>`}
+    <div className="hint">Pick a car to open its manuals, or add another below.</div>
+  </div>`;
+}
+
 function App() {
   const [vehicle, setVehicle] = useState(null);
   const [manuals, setManuals] = useState([]);
@@ -235,13 +257,13 @@ function App() {
   return html`<div>
     <header><h1>ManualMate</h1><a href="/docs" target="_blank" style=${{ color: "#9db8ff" }}>Docs</a>
       ${vehicle && html`<span className="veh">${label(vehicle)}${vehicle.vin ? " · " + vehicle.vin : ""}</span>
-      <button className="ghost" style=${{ color: "#fff" }} onClick=${reset}>Change vehicle</button>`}
+      <button className="ghost" style=${{ color: "#fff" }} onClick=${reset}>My cars</button>`}
     </header>
     <div className="layout">
       <div className="panel">
         ${vehicle
           ? html`<${Manuals} vehicle=${vehicle} manuals=${manuals} activeId=${activeId} onSelect=${(id) => cite(id, 1)} onChanged=${(id) => refresh(vehicle, id)} />`
-          : html`<${VehicleForm} onVehicle=${pick} />`}
+          : html`<div><${SavedCars} onPick=${pick} /><${VehicleForm} onVehicle=${pick} /></div>`}
       </div>
       <div className="panel viewer"><${Viewer} manual=${active} page=${page} nonce=${nonce} onJump=${cite} /></div>
       ${vehicle ? html`<${Chat} vehicle=${vehicle} manuals=${manuals} onCite=${cite} />`

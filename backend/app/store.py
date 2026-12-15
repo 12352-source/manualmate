@@ -45,6 +45,29 @@ def get_vehicle(vid: str) -> Vehicle | None:
     return Vehicle(**d) if d else None
 
 
+def list_vehicles() -> list[dict[str, Any]]:
+    """Saved vehicles with how many manuals each has, sorted by name."""
+    counts: dict[str, int] = {}
+    for path in MANUAL_DIR.glob("*.json"):
+        vid = _meta(path)["vehicle_id"]
+        counts[vid] = counts.get(vid, 0) + 1
+    out = [{**d, "manual_count": counts.get(vid, 0)} for vid, d in _load().items()]
+    return sorted(out, key=lambda d: (d["make"].lower(), d["model"].lower(), d["year"], d["trim"].lower()))
+
+
+def delete_vehicle(vid: str) -> bool:
+    """Remove a vehicle and all of its manuals (PDF + extracted text). Returns False if it did not exist."""
+    with _lock:
+        data = _load()
+        if vid not in data:
+            return False
+        for m in list_manuals(vid):
+            delete_manual(m["id"])
+        del data[vid]
+        _VEH.write_text(json.dumps(data, indent=1), "utf-8")
+    return True
+
+
 def extract_pages(pdf: bytes) -> list[str]:
     reader = PdfReader(io.BytesIO(pdf))
     pages = []

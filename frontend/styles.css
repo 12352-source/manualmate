@@ -33,6 +33,7 @@ button.danger { background: transparent; color: #b3261e; padding: 2px 6px; }
 .item { padding: 6px 8px; border: 1px solid #d9dee6; border-radius: 6px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
 .item.on { border-color: #2b59c3; background: #eef3ff; }
 .item .t { flex: 1; cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+.item:hover { border-color: #9db8ff; }
 .item small { color: #778; display: block; }
 a { color: #2b59c3; }
 .chat { display: flex; flex-direction: column; padding: 0; overflow: hidden; }

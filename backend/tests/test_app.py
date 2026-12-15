@@ -270,3 +270,39 @@ def test_tokenizer_keeps_codes_and_drops_filler():
 
     assert tokenize("What does code P0301 mean?") == ["code", "p0301", "mean"]
     assert tokenize("the of a") == ["the", "of", "a"]  # all-filler text falls back to raw tokens
+
+
+def test_saved_vehicles_are_listed_with_manual_counts(client):
+    assert client.get("/api/vehicles").json() == []
+    v, _ = setup_vehicle(client)  # Toyota Camry with one manual
+    other = client.post("/api/vehicles", json={"year": 2019, "make": "Ford", "model": "F-150"}).json()
+    listed = client.get("/api/vehicles").json()
+    assert [(x["make"], x["manual_count"]) for x in listed] == [("Ford", 0), ("Toyota", 1)]
+    assert {x["id"] for x in listed} == {v["id"], other["id"]}
+
+
+def test_deleting_a_vehicle_removes_its_manuals_but_not_others(client):
+    v, m = setup_vehicle(client)
+    keep = client.post("/api/vehicles", json={"year": 2019, "make": "Ford", "model": "F-150"}).json()
+    kept_manual = client.post(
+        f"/api/vehicles/{keep['id']}/manuals/upload",
+        files={"file": ("k.pdf", make_pdf(PAGES), "application/pdf")},
+    ).json()
+    assert client.delete(f"/api/vehicles/{v['id']}").status_code == 200
+    assert client.get(f"/api/vehicles/{v['id']}").status_code == 404
+    assert client.get(f"/api/manuals/{m['id']}/pdf").status_code == 404
+    assert client.get(f"/api/manuals/{kept_manual['id']}/pdf").status_code == 200
+    assert [x["id"] for x in client.get("/api/vehicles").json()] == [keep["id"]]
+
+
+def test_deleting_an_unknown_vehicle_is_404(client):
+    assert client.delete("/api/vehicles/nope").status_code == 404
+
+
+def test_vehicle_can_be_added_again_after_delete(client):
+    v, _ = setup_vehicle(client)
+    client.delete(f"/api/vehicles/{v['id']}")
+    again = client.post(
+        "/api/vehicles", json={"year": 2020, "make": "Toyota", "model": "Camry", "trim": "LE"}
+    ).json()
+    assert again["id"] != v["id"] and client.get(f"/api/vehicles/{again['id']}/manuals").json() == []

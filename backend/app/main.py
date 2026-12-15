@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import agent, providers, store, vehicles
+from . import agent, indexer, providers, store, vehicles
 from .config import DOCS_DIR, FRONTEND_DIR, MANUAL_DIR, MAX_PDF_BYTES
 from .vehicles import Vehicle, VehicleLookupError
 
@@ -83,6 +83,19 @@ def create_vehicle(body: VehicleIn) -> dict[str, Any]:
         raise HTTPException(400, "Make and model are required")
     v = Vehicle(year=body.year, make=body.make.strip(), model=body.model.strip(), trim=body.trim.strip())
     return store.save_vehicle(v).to_dict()
+
+
+@app.get("/api/vehicles")
+def list_vehicles() -> list[dict[str, Any]]:
+    return store.list_vehicles()
+
+
+@app.delete("/api/vehicles/{vid}")
+def delete_vehicle(vid: str) -> dict[str, bool]:
+    if not store.delete_vehicle(vid):
+        raise HTTPException(404, "Vehicle not found")
+    indexer.forget(vid)
+    return {"ok": True}
 
 
 @app.get("/api/vehicles/{vid}")
