@@ -4,8 +4,8 @@ _Reconcile the Open set every session. Never edit the Log._
 
 ## Open   (≤ ~7 live threads)
 
-- [ ] Pick the fixture owner's manual; write `baseline/qa.json` (10 positive + 5 negative Qs with expected pages; PDF hash, not the PDF)
-- [ ] Get `ANTHROPIC_API_KEY` set and run the agent for real; `just verify` is red until qa.json + key exist
+- [x] Fixture written: baseline/qa.json (2027 Chevrolet Bolt owner's manual, 10 positive + 5 negative questions, PDF hash recorded). Owner supplies the PDF via MANUAL_PDF
+- [ ] Get `ANTHROPIC_API_KEY` set and run `just verify` for real (now only blocked on the key and MANUAL_PDF); run it more than once, model output varies
 - [ ] Finish browser-checking the UI: chat layout, upload, PDF viewer, vehicle form and URL import confirmed by owner; only citation page-jumps unchecked (need chat, so an API key)
 - [ ] Frontend has no lint/type gate (no Node); decide whether to add one
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
@@ -20,6 +20,8 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] "Go to page" box and citation jumps — source: owner request · reproduced-as: not yet (needs the owner to try page 7 on "Page jump test") · swept: not yet
 
 ## Log   (append-only — newest first)
+
+- 2026-12-15 — wrote baseline/qa.json for the 2027 Chevrolet Bolt manual (332 pages, all with text). Key-free retrieval check, measured by BM25 top-6 against the expected pages on the real manual: 9/10 positives hit, brake-warning-light question missed; all 5 negatives still return high-scoring chunks (scores 9-17), so a score threshold cannot reject them. This cannot see the agent's answers or citations (no API key yet).
 
 - 2026-12-15 — prepared deploy files without deploying (nothing run in the cloud): /docs routes (built-in API docs off), Dockerfile, .dockerignore, cloudbuild.yaml (gate -> verify -> build -> smoke -> push -> deploy). Tests read the pipeline and assert the platform invariants. Measured: YAML parses and 18 tests pass; this cannot see an image build, Cloud Build behaviour, or IAP, none of which have run.
 

@@ -1,0 +1,27 @@
+{
+  "manual": {
+    "path": "27_CHEV_Bolt_OM_en_US_U_19985716D_2026JUL14_4P.pdf",
+    "sha256": "8f796e6f2c444195f653b5843e88829093b811fd52a0fb1df56a9f3cfe398bb8",
+    "title": "2027 Chevrolet Bolt Owner Manual",
+    "page_count": 332,
+    "note": "PDF page numbers (viewer/agent numbering); printed page numbers are one lower. Do not commit the PDF."
+  },
+  "vehicle": { "year": 2027, "make": "Chevrolet", "model": "Bolt", "trim": "" },
+  "questions": [
+    { "q": "How do I replace the battery in my key fob?", "pages": [12, 13], "negative": false },
+    { "q": "Where do I connect the cables to jump-start the 12-volt battery?", "pages": [277, 278, 279], "negative": false },
+    { "q": "The tire pressure light stays on. What does it mean?", "pages": [92, 261, 262], "negative": false },
+    { "q": "I got a flat tire. How do I use the tire sealant and compressor kit?", "pages": [271, 272, 273, 274], "negative": false },
+    { "q": "What does the Service Vehicle Soon light mean?", "pages": [88], "negative": false },
+    { "q": "What should I do if the brake system warning light comes on?", "pages": [88, 89], "negative": false },
+    { "q": "How do I replace the wiper blades?", "pages": [245, 246], "negative": false },
+    { "q": "How do I set a charging schedule for certain days of the week?", "pages": [97, 98], "negative": false },
+    { "q": "How does one-pedal driving work and where do I turn it on?", "pages": [156], "negative": false },
+    { "q": "Can I tow a trailer with this car?", "pages": [232], "negative": false },
+    { "q": "What does trouble code P0301 mean?", "pages": [], "negative": true },
+    { "q": "How often do I need to change the engine oil?", "pages": [], "negative": true },
+    { "q": "How do I replace the spark plugs?", "pages": [], "negative": true },
+    { "q": "How do I turn off the auto stop/start feature?", "pages": [], "negative": true },
+    { "q": "How do I set up Apple CarPlay?", "pages": [], "negative": true }
+  ]
+}
