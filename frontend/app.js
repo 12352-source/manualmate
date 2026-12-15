@@ -233,7 +233,7 @@ function App() {
   const active = manuals.find((m) => m.id === activeId);
 
   return html`<div>
-    <header><h1>ManualMate</h1>
+    <header><h1>ManualMate</h1><a href="/docs" target="_blank" style=${{ color: "#9db8ff" }}>Docs</a>
       ${vehicle && html`<span className="veh">${label(vehicle)}${vehicle.vin ? " · " + vehicle.vin : ""}</span>
       <button className="ghost" style=${{ color: "#fff" }} onClick=${reset}>Change vehicle</button>`}
     </header>

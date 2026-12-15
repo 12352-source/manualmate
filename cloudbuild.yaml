@@ -1,0 +1,85 @@
+# Deploy pipeline for the shared prototype platform (Cloud Run + IAP).
+# Order is fixed and non-negotiable: gate -> verify -> build -> smoke-test the built image -> push -> deploy.
+# STATUS: written but NEVER RUN. verify needs baseline/qa.json, the fixture manual and the
+# anthropic-api-key secret; until those exist this pipeline fails at the verify step by design.
+substitutions:
+  _SERVICE: manualmate
+  _REGION: us-central1
+  _IMAGE: us-central1-docker.pkg.dev/gchg-nds-tech-div-prototypes/prototypes/manualmate
+
+serviceAccount: projects/gchg-nds-tech-div-prototypes/serviceAccounts/gchg-prototypes-build-sa@gchg-nds-tech-div-prototypes.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/gchg-nds-tech-div-prototypes/secrets/anthropic-api-key/versions/latest
+      env: ANTHROPIC_API_KEY
+
+steps:
+  - id: gate
+    name: python:3.13
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        git fetch --unshallow || true   # `status` walks git history; Cloud Build checks out shallow
+        pip install --quiet rust-just
+        just setup
+        just gate
+
+  - id: verify
+    name: python:3.13
+    entrypoint: bash
+    secretEnv: [ANTHROPIC_API_KEY]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        git fetch --unshallow || true
+        pip install --quiet rust-just
+        just setup
+        just verify
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, "${_IMAGE}:${COMMIT_SHA}", .]
+
+  # Smoke-test the real built image, not the source tree.
+  - id: smoke
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        docker run -d --name app --network cloudbuild "${_IMAGE}:${COMMIT_SHA}"
+        for i in $(seq 1 30); do
+          docker run --rm --network cloudbuild curlimages/curl -fsS http://app:8080/docs/PROTOTYPE >/tmp/doc.html && break
+          sleep 1
+        done
+        grep -q "Falsification" /tmp/doc.html
+        docker run --rm --network cloudbuild curlimages/curl -fsS http://app:8080/ | grep -q "ManualMate"
+        docker run --rm --network cloudbuild curlimages/curl -fsS http://app:8080/api/vehicles/nope -o /dev/null -w "%{http_code}" | grep -q 404
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_IMAGE}:${COMMIT_SHA}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_IMAGE}:${COMMIT_SHA}
+      - --region=${_REGION}
+      - --no-allow-unauthenticated
+      - --service-account=gchg-prototypes-runtime-sa@gchg-nds-tech-div-prototypes.iam.gserviceaccount.com
+      - --min-instances=0
+      - --set-secrets=ANTHROPIC_API_KEY=anthropic-api-key:latest
+
+images:
+  - ${_IMAGE}:${COMMIT_SHA}

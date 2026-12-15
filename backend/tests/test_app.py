@@ -202,3 +202,47 @@ def test_import_gives_up_on_a_redirect_loop(client, monkeypatch):
     )
     r = _import(client, "http://8.8.8.8/m.pdf")
     assert r.status_code == 400 and "redirects" in r.json()["detail"]
+
+
+def test_docs_are_reachable_and_carry_real_content(client):
+    index = client.get("/docs")
+    assert index.status_code == 200 and "ManualMate docs" in index.text and "reset" in index.text
+    card = client.get("/docs/PROTOTYPE")
+    assert card.status_code == 200
+    assert "Falsification" in card.text and "Kill criteria" in card.text  # rendered card, not an empty shell
+    assert "<h2>" in card.text  # markdown was actually rendered
+
+
+def test_docs_reject_unknown_names_and_traversal(client):
+    assert client.get("/docs/NOPE").status_code == 404
+    assert client.get("/docs/..%2Fjustfile").status_code == 404
+    assert client.get("/docs/pyproject").status_code == 404
+
+
+def test_builtin_api_docs_are_off(client):
+    assert client.get("/openapi.json").status_code == 404
+
+
+def test_cloudbuild_keeps_the_platform_invariants():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    cb = (root / "cloudbuild.yaml").read_text("utf-8")
+    docker = (root / "Dockerfile").read_text("utf-8")
+    for needle in (
+        "gchg-nds-tech-div-prototypes",
+        "us-central1",
+        "--no-allow-unauthenticated",
+        "gchg-prototypes-runtime-sa@",
+        "gchg-prototypes-build-sa@",
+        "--min-instances=0",
+        "CLOUD_LOGGING_ONLY",
+    ):
+        assert needle in cb, needle
+    order = [cb.index(f"id: {step}") for step in ("gate", "verify", "build", "smoke", "push", "deploy")]
+    assert order == sorted(order), "pipeline order must be gate, verify, build, smoke, push, deploy"
+    assert "--allow-unauthenticated" not in cb.replace("--no-allow-unauthenticated", "")
+    # the deployed image must carry every file the docs routes read, and bind the Cloud Run port
+    for doc in ("README.md", "PROTOTYPE.md", "STATUS.md"):
+        assert doc in docker
+    assert "${PORT:-8080}" in docker

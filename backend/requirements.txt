@@ -6,3 +6,4 @@ anthropic>=0.40
 python-multipart>=0.0.9
 pytest>=8.0
 truststore>=0.9
+markdown>=3.6

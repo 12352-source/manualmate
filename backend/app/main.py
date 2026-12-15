@@ -5,16 +5,19 @@ from urllib.parse import urljoin, urlparse
 
 import anthropic
 import httpx
+import markdown
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import agent, providers, store, vehicles
-from .config import FRONTEND_DIR, MANUAL_DIR, MAX_PDF_BYTES
+from .config import DOCS_DIR, FRONTEND_DIR, MANUAL_DIR, MAX_PDF_BYTES
 from .vehicles import Vehicle, VehicleLookupError
 
-app = FastAPI(title="ManualMate")
+app = FastAPI(
+    title="ManualMate", docs_url=None, redoc_url=None, openapi_url=None
+)  # /docs serves the project docs
 
 
 class VinIn(BaseModel):
@@ -185,6 +188,45 @@ def chat(vid: str, body: ChatIn) -> dict[str, Any]:
         raise HTTPException(503, str(e)) from e
     except anthropic.APIError as e:
         raise HTTPException(502, f"AI service error: {e}") from e
+
+
+DOC_NAMES = ("README", "PROTOTYPE", "STATUS", "HANDOFF")
+DOC_STYLE = (
+    "body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1c2430}"
+    "code,pre{background:#f1f3f7;border-radius:4px}pre{padding:.7rem;overflow:auto}code{padding:0 .25rem}"
+    "table{border-collapse:collapse}td,th{border:1px solid #d9dee6;padding:.3rem .6rem}nav a{margin-right:1rem}"
+)
+
+
+def _doc_page(title: str, body: str) -> HTMLResponse:
+    nav = "".join(f'<a href="/docs/{n}">{n}</a>' for n in DOC_NAMES if (DOCS_DIR / f"{n}.md").exists())
+    page = (
+        f"<!doctype html><meta charset=utf-8><title>{title} - ManualMate docs</title><style>{DOC_STYLE}</style>"
+        f'<nav><a href="/">App</a><a href="/docs">Docs</a>{nav}</nav>{body}'
+    )
+    return HTMLResponse(page)
+
+
+@app.get("/docs", response_class=HTMLResponse)
+def docs_index() -> HTMLResponse:
+    items = "".join(
+        f'<li><a href="/docs/{n}">{n}</a></li>' for n in DOC_NAMES if (DOCS_DIR / f"{n}.md").exists()
+    )
+    note = (
+        "<p><b>Prototype.</b> Uploaded manuals and vehicles are stored on this instance only and are reset "
+        "when it scales to zero or restarts. Do not upload anything you cannot afford to lose or are not "
+        "permitted to share.</p>"
+    )
+    return _doc_page("Docs", f"<h1>ManualMate docs</h1>{note}<ul>{items}</ul>")
+
+
+@app.get("/docs/{name}", response_class=HTMLResponse)
+def docs_page(name: str) -> HTMLResponse:
+    path = DOCS_DIR / f"{name}.md"
+    if name not in DOC_NAMES or not path.is_file():
+        raise HTTPException(404, "No such document")
+    body = markdown.markdown(path.read_text("utf-8"), extensions=["fenced_code", "tables"])
+    return _doc_page(name, body)
 
 
 if FRONTEND_DIR.exists():

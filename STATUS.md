@@ -10,6 +10,7 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] Frontend has no lint/type gate (no Node); decide whether to add one
 - [ ] Exposure tripwire not fired (local only). Before sharing a URL: settle manual redistribution rights, add deploy
 - [ ] Two owner conversations: is cited-answer better than the free OEM apps? (commercial kill test)
+- [ ] Deploy (files prepared, NOT run): Dockerfile, .dockerignore, cloudbuild.yaml, /docs routes. Blockers: gcloud won't run here; repo is on a personal account but the platform trigger targets NDS-Central; `just verify` red (no qa.json / manual / API key); uploads are ephemeral on Cloud Run (decide where manuals live); Secret Manager `anthropic-api-key` must exist; manual redistribution rights unsettled; image never built (no Docker here)
 
 ## Feedback ledger   (iterate; one line per item)
 
@@ -19,6 +20,8 @@ _Reconcile the Open set every session. Never edit the Log._
 - [ ] "Go to page" box and citation jumps — source: owner request · reproduced-as: not yet (needs the owner to try page 7 on "Page jump test") · swept: not yet
 
 ## Log   (append-only — newest first)
+
+- 2026-12-15 — prepared deploy files without deploying (nothing run in the cloud): /docs routes (built-in API docs off), Dockerfile, .dockerignore, cloudbuild.yaml (gate -> verify -> build -> smoke -> push -> deploy). Tests read the pipeline and assert the platform invariants. Measured: YAML parses and 18 tests pass; this cannot see an image build, Cloud Build behaviour, or IAP, none of which have run.
 
 - 2026-12-15 — iterate pass: ledgered this session's feedback; added 4 import regression tests (300 without Location, redirect to private address blocked, public redirect followed, redirect loop capped). Measured by running the new tests against pre-fix `main.py` (red) and current (green); this cannot see frontend/layout regressions (no frontend test harness).
 

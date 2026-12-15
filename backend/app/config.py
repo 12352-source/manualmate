@@ -11,6 +11,9 @@ MANUAL_DIR = DATA_DIR / "manuals"
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 MAX_PDF_BYTES = 150 * 1024 * 1024
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
+DOCS_DIR = Path(
+    os.environ.get("MANUALMATE_DOCS", BASE_DIR.parent)
+)  # folder holding README/PROTOTYPE/STATUS .md
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 MANUAL_DIR.mkdir(parents=True, exist_ok=True)
